@@ -76,6 +76,10 @@ options:
     description: Enable IP IGMP Snooping
     required: false
     type: bool
+  dhcp_snooping:
+    description: Enable DHCP Snooping
+    required: false
+    type: bool
   state:
     description: Create or update or delete the VLAN.
     required: false
@@ -121,6 +125,12 @@ EXAMPLES = """
     voice: True
     vsx_sync: True
     ip_igmp_snooping: True
+
+- name: Create VLAN 500 with DHCP Snooping enabled
+  aoscx_vlan:
+    vlan_id: 500
+    name: DHCP_SNOOPING_VLAN
+    dhcp_snooping: True
 
 - name: Delete VLAN 300
   aoscx_vlan:
@@ -177,6 +187,10 @@ def get_argument_spec():
             "type": "bool",
             "required": False,
         },
+        "dhcp_snooping": {
+            "type": "bool",
+            "required": False,
+        },
         "state": {
             "type": "str",
             "default": "create",
@@ -213,6 +227,7 @@ def main():
     voice = ansible_module.params["voice"]
     vsx_sync = ansible_module.params["vsx_sync"]
     ip_igmp_snooping = ansible_module.params["ip_igmp_snooping"]
+    dhcp_snooping = ansible_module.params["dhcp_snooping"]
     state = ansible_module.params["state"]
     try:
         session = get_pyaoscx_session(ansible_module)
@@ -293,6 +308,17 @@ def main():
                 or vlan.mgmd_enable["igmp"] != ip_igmp_snooping
             )
             vlan.mgmd_enable["igmp"] = ip_igmp_snooping
+
+        if dhcp_snooping is not None:
+            if hasattr(vlan, "dhcpv4_snooping"):
+                modified |= vlan.dhcpv4_snooping != dhcp_snooping
+                vlan.dhcpv4_snooping = dhcp_snooping
+            else:
+                ansible_module.warn(
+                    "Unable to set dhcp_snooping on VLAN {0}".format(
+                        vlan_id
+                    )
+                )
 
         if modified:
             try:
